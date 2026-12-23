@@ -1,0 +1,120 @@
+filters:
+  and:
+    - file.ext == "md"
+    - file.inFolder("Tasks")
+formulas:
+  status_order: 'if(status == "todo", 1, if(status == "in-progress", 2, if(status == "needs-attention", 3, if(status == "unreleased", 4, if(status == "released", 5, 9)))))'
+properties:
+  file.name:
+    displayName: File
+  title:
+    displayName: Task
+  status:
+    displayName: Status
+  attention:
+    displayName: Attention
+  bnpl:
+    displayName: BNPL
+  apps:
+    displayName: Apps
+  next_step:
+    displayName: Next Step
+  workspace:
+    displayName: Workspace
+  branch:
+    displayName: Branch
+  release_target:
+    displayName: Release Target
+  ticket:
+    displayName: Ticket
+  tickets:
+    displayName: Tickets
+  tags:
+    displayName: Tags
+  created:
+    displayName: Created
+  updated:
+    displayName: Updated
+views:
+  - type: table
+    name: Active
+    filters:
+      and:
+        - status != "released"
+    order:
+      - title
+      - status
+      - attention
+      - bnpl
+      - apps
+      - next_step
+      - branch
+      - release_target
+      - tags
+      - updated
+    groupBy:
+      property: status
+      direction: ASC
+    sort:
+      - property: formula.status_order
+        direction: ASC
+      - property: updated
+        direction: DESC
+  - type: table
+    name: Needs Attention
+    filters:
+      or:
+        - status == "needs-attention"
+        - attention == true
+    order:
+      - title
+      - status
+      - attention
+      - bnpl
+      - apps
+      - next_step
+      - workspace
+      - branch
+      - release_target
+      - updated
+    sort:
+      - property: updated
+        direction: DESC
+  - type: table
+    name: Unreleased
+    filters:
+      and:
+        - status == "unreleased"
+    order:
+      - title
+      - bnpl
+      - apps
+      - release_target
+      - attention
+      - next_step
+      - branch
+      - workspace
+      - tags
+      - updated
+    sort:
+      - property: attention
+        direction: DESC
+      - property: updated
+        direction: DESC
+  - type: table
+    name: Released
+    filters:
+      and:
+        - status == "released"
+    order:
+      - title
+      - bnpl
+      - apps
+      - release_target
+      - branch
+      - workspace
+      - tags
+      - updated
+    sort:
+      - property: updated
+        direction: DESC

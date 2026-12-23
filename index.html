@@ -1,0 +1,3823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Registry Board</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --bg-elev: #151821;
+      --bg-col: #12151d;
+      --bg-card: #1a1e29;
+      --bg-card-hover: #202534;
+      --bg-input: #0f1218;
+      --border: #262c3d;
+      --border-strong: #363f57;
+      --text: #e8ecf5;
+      --text-muted: #95a0b8;
+      --text-dim: #6c768e;
+      --accent: #6d8cff;
+      --accent-soft: rgba(109, 140, 255, 0.14);
+      --danger: #f06565;
+      --danger-soft: rgba(240, 101, 101, 0.14);
+      --warn: #f5a524;
+      --warn-soft: rgba(245, 165, 36, 0.15);
+      --ok: #3ecf8e;
+      --ok-soft: rgba(62, 207, 142, 0.15);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.15);
+      --slate: #94a3b8;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fa;
+      --bg-elev: #ffffff;
+      --bg-col: #ebeff6;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f9fafc;
+      --bg-input: #f8f9fc;
+      --border: #dce2ee;
+      --border-strong: #bcc6da;
+      --text: #161b26;
+      --text-muted: #525d73;
+      --text-dim: #7b859b;
+      --accent: #3b63f6;
+      --accent-soft: rgba(59, 99, 246, 0.1);
+      --danger: #d93838;
+      --danger-soft: rgba(217, 56, 56, 0.1);
+      --warn: #d4820a;
+      --warn-soft: rgba(212, 130, 10, 0.12);
+      --ok: #13965e;
+      --ok-soft: rgba(19, 150, 94, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --teal: #0f766e;
+      --teal-soft: rgba(15, 118, 110, 0.12);
+      --slate: #64748b;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .live-dot.reconnecting {
+      background: var(--warn);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 12.5px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(240, 101, 101, 0.35);
+      background: var(--danger-soft);
+    }
+
+    .btn-danger:hover {
+      border-color: var(--danger);
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 4px 7px;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .btn-active {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .btn-active-purple {
+      background: var(--purple-soft);
+      border-color: var(--purple);
+      color: var(--purple);
+    }
+
+    /* Filter bar */
+    .filterbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .input, .select, .textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .search-input {
+      width: 240px;
+      max-width: 100%;
+    }
+
+    .workspace-select {
+      max-width: 210px;
+    }
+
+    .app-select {
+      max-width: 150px;
+    }
+
+    .tag-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+
+    .tag-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tag-chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Board */
+    .board {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(270px, 1fr));
+      gap: 14px;
+      padding: 16px 18px 20px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      align-items: stretch;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-col);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 0;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .column.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .column-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-todo { background: var(--slate); }
+    .dot-in-progress { background: var(--accent); }
+    .dot-needs-attention { background: var(--warn); }
+    .dot-done { background: var(--ok); }
+
+    .column-title {
+      font-weight: 650;
+      font-size: 13px;
+    }
+
+    .column-count {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .column-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .empty-col {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--text-dim);
+      font-size: 12px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+      position: relative;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .card.dragging {
+      opacity: 0.45;
+    }
+
+    .card.drop-before {
+      box-shadow: 0 -2px 0 0 var(--accent);
+    }
+
+    .card.drop-after {
+      box-shadow: 0 2px 0 0 var(--accent);
+    }
+
+    .card.attention-card {
+      border-left: 3px solid var(--warn);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 12.8px;
+      line-height: 1.3;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .attention-badge {
+      font-size: 9.5px;
+      font-weight: 650;
+      color: var(--warn);
+      background: var(--warn-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .next-step-box {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 7px;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .next-step-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      font-weight: 650;
+      margin-right: 4px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10.5px;
+      line-height: 1.25;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pill-mono {
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    .pill-release {
+      background: var(--purple-soft);
+      border-color: rgba(167, 139, 250, 0.35);
+      color: var(--purple);
+      font-weight: 600;
+    }
+
+    .pill-done-state {
+      background: var(--ok-soft);
+      border-color: rgba(62, 207, 142, 0.35);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .pill-tag {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+      margin-top: 0;
+    }
+
+    .card-date {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+    }
+
+    .card-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 2px 5px;
+      font-size: 10.5px;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .icon-btn.active-warn {
+      color: var(--warn);
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .icon-btn.active-bnpl {
+      color: var(--purple);
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .icon-btn.active-apps {
+      color: var(--teal);
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    /* Card bottom BNPL / Apps row */
+    .card-scope-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+      flex-wrap: wrap;
+    }
+
+    .card-apps-row {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .app-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5px 5px;
+      font-size: 10px;
+      font-weight: 550;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .app-tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .app-tab-btn.selected {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    /* Drawer & Modal overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 50;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .drawer-overlay {
+      justify-content: flex-end;
+    }
+
+    .modal-overlay {
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .drawer {
+      width: 540px;
+      max-width: 100vw;
+      height: 100%;
+      background: var(--bg-elev);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal {
+      width: 520px;
+      max-width: 100%;
+      max-height: 90vh;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-sm {
+      width: 440px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .field .input, .field .select, .field .textarea {
+      width: 100%;
+    }
+
+    .tickets-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ticket-row {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ticket-row label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .tickets-hint {
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+
+    .textarea {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--warn);
+      cursor: pointer;
+    }
+
+    .scope-toggles-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+    }
+
+    .scope-toggles-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .done-states-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+    }
+
+    .done-state-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .done-state-check input[type="checkbox"] {
+      accent-color: var(--ok);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .deep-links-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .list-item a {
+      color: var(--accent);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .list-item a:hover {
+      text-decoration: underline;
+    }
+
+    .subitem-edit-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .subitem-edit-left input[type="checkbox"] {
+      accent-color: var(--ok);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .subitem-edit-text {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      outline: none;
+      min-width: 0;
+    }
+
+    .subitem-edit-text.done {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .add-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .add-row .input {
+      flex: 1;
+    }
+
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      font-size: 12px;
+    }
+
+    .meta-footer {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      font-size: 12.5px;
+      pointer-events: auto;
+    }
+
+    .toast.error {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .kbd {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-dim);
+      background: var(--bg-input);
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .preset-chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .status-checks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .reminder-info-box {
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .reminder-banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--accent-soft);
+      border-bottom: 1px solid var(--accent);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .reminder-banner.open {
+      display: flex;
+    }
+
+    .reminder-banner-body {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12.5px;
+    }
+
+    .reminder-banner-tasks {
+      color: var(--text-muted);
+      white-space: pre-line;
+      font-size: 12px;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .view-switch .btn {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .view-switch .btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .board[hidden],
+    .updates[hidden],
+    #filterbar[hidden],
+    #newTaskBtn[hidden] {
+      display: none !important;
+    }
+
+    .updates {
+      flex: 1;
+      overflow: auto;
+      padding: 16px 18px 24px;
+    }
+
+    .updates-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .updates-toolbar h2 {
+      margin: 0;
+      min-width: 160px;
+      text-align: center;
+      font-size: 15px;
+    }
+
+    .updates-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .updates-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .updates-head {
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0 4px;
+    }
+
+    .updates-day {
+      min-height: 72px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    .updates-day:disabled {
+      cursor: default;
+      color: var(--text-dim);
+      background: transparent;
+    }
+
+    .updates-day.outside {
+      visibility: hidden;
+    }
+
+    .updates-day.today {
+      border-color: var(--accent);
+    }
+
+    .updates-day.has-note {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .digest-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .digest-section h3 {
+      margin: 8px 0 0;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .digest-lines {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .digest-lines.muted {
+      color: var(--text-dim);
+    }
+
+    .chat-panel {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      max-height: 42vh;
+      min-height: 220px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-panel[hidden] {
+      display: none !important;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px 0;
+    }
+
+    .chat-title {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-weight: 650;
+      font-size: 14px;
+      padding: 4px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    .chat-title:focus {
+      outline: none;
+      border-color: var(--border-strong);
+      background: var(--bg-input);
+    }
+
+    .chat-view {
+      color: var(--text-dim);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    #chatBtn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow: auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 120px;
+    }
+
+    .chat-msg {
+      max-width: min(720px, 100%);
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--accent-soft);
+    }
+
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .chat-msg.tool {
+      align-self: flex-start;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 0 4px;
+    }
+
+    .chat-msg.error {
+      align-self: flex-start;
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .chat-composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      padding: 10px 18px 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-composer textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .chat-composer textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Task Registry Board</h1>
+        <span class="live-pill" id="livePill" title="Server-Sent Events live sync with Obsidian vault">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveText">Connecting...</span>
+        </span>
+        <span class="live-pill" id="countPill">0 tasks</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="view-switch" role="tablist">
+          <button class="btn view-btn active" id="boardViewBtn" type="button">Board</button>
+          <button class="btn view-btn" id="updatesViewBtn" type="button">Updates</button>
+        </div>
+        <button class="btn" id="chatBtn" type="button" aria-expanded="false" aria-controls="chatPanel">Chat</button>
+        <button class="btn" id="reminderConfigBtn" type="button" title="Configure periodic task reminders">Reminders</button>
+        <button class="btn" id="appsConfigBtn" type="button" title="Configure app names shown on cards">Configure Apps</button>
+        <button class="btn" id="themeBtn" type="button" title="Toggle theme">Theme</button>
+        <button class="btn" id="refreshBtn" type="button" title="Reload tasks from disk">Reload</button>
+        <button class="btn btn-primary" id="newTaskBtn" type="button">+ New Task <span class="kbd" style="border-color:rgba(255,255,255,0.35);color:#fff;background:transparent;">N</span></button>
+      </div>
+    </header>
+
+    <section class="chat-panel" id="chatPanel" hidden>
+      <div class="chat-header">
+        <input class="chat-title" id="chatTitle" type="text" maxlength="120" placeholder="New chat" aria-label="Chat title" />
+        <span class="chat-view" id="chatViewLabel">Board</span>
+        <button class="btn" id="chatStopBtn" type="button" hidden>Stop</button>
+        <button class="btn" id="chatNewBtn" type="button">New chat</button>
+        <button class="btn btn-ghost" id="chatCloseBtn" type="button">Close</button>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-composer" id="chatForm">
+        <textarea id="chatInput" rows="2" placeholder="Ask about your tasks. This chat can edit task notes only."></textarea>
+        <button class="btn btn-primary" id="chatSendBtn" type="submit">Send</button>
+      </form>
+    </section>
+
+    <div class="reminder-banner" id="reminderBanner" role="status">
+      <div class="reminder-banner-body">
+        <strong id="reminderBannerTitle">Current Tasks Reminder</strong>
+        <span id="reminderBannerSubtitle" style="color:var(--text-muted);"></span>
+        <div class="reminder-banner-tasks" id="reminderBannerTasks"></div>
+      </div>
+      <button class="btn btn-ghost" id="dismissReminderBannerBtn" type="button">Dismiss</button>
+    </div>
+
+    <section class="filterbar" id="filterbar">
+      <input
+        class="input search-input"
+        id="searchInput"
+        type="search"
+        placeholder="Search title, sub-items, branch, tags... (/)"
+        autocomplete="off"
+      />
+      <select class="select workspace-select" id="workspaceFilter">
+        <option value="">All workspaces</option>
+      </select>
+      <select class="select app-select" id="appFilter">
+        <option value="">All apps</option>
+      </select>
+      <button class="btn" id="bnplFilterToggle" type="button">BNPL</button>
+      <button class="btn" id="attentionToggle" type="button">Attention Only</button>
+      <button class="btn btn-ghost" id="clearFiltersBtn" type="button" style="display:none;">Clear filters</button>
+      <div class="tag-filters" id="tagFilters"></div>
+    </section>
+
+    <main class="board" id="board"></main>
+    <main class="updates" id="updates" hidden>
+      <div class="updates-toolbar">
+        <button class="btn" id="prevMonthBtn" type="button">Previous</button>
+        <h2 id="updatesMonthLabel"></h2>
+        <button class="btn" id="nextMonthBtn" type="button">Next</button>
+      </div>
+      <div class="updates-grid" id="updatesGrid"></div>
+    </main>
+  </div>
+
+  <!-- Slide-over Edit Drawer -->
+  <div class="overlay drawer-overlay" id="drawerOverlay">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerHeading">
+      <div class="panel-header">
+        <h2 id="drawerHeading">Edit Task</h2>
+        <button class="btn btn-ghost" id="closeDrawerBtn" type="button">Esc</button>
+      </div>
+      <form class="panel-body" id="editForm">
+        <div class="banner" id="externalChangeBanner" style="display:none;">
+          <span>This task changed on disk (Obsidian or Cursor).</span>
+          <button class="btn" id="reloadDrawerBtn" type="button">Reload</button>
+        </div>
+
+        <div class="deep-links-bar" id="drawerLinks"></div>
+
+        <div class="field">
+          <label for="editTitle">Title</label>
+          <input class="input" id="editTitle" required />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="editStatus">Status</label>
+            <select class="select" id="editStatus">
+              <option value="todo">To Do</option>
+              <option value="in-progress">In Progress</option>
+              <option value="needs-attention">Needs Attention</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editReleaseTarget">Release Target</label>
+            <input class="input" id="editReleaseTarget" placeholder="e.g. v2.14.0 or sprint-19" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tickets</label>
+          <div class="tickets-hint">One merge ticket per BNPLApp repo and selected app.</div>
+          <div class="tickets-box" id="editTicketsList"></div>
+        </div>
+
+        <div class="field">
+          <label>Done Labels</label>
+          <div class="done-states-box" id="editDoneStatesList"></div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="editAttention" />
+          <span>Flag for urgent attention (highlights card in any column)</span>
+        </label>
+
+        <div class="field">
+          <label>Scope (BNPL / Apps)</label>
+          <div class="scope-toggles-box">
+            <div class="scope-toggles-top">
+              <button class="icon-btn" id="editBnplBtn" type="button">BNPL</button>
+              <button class="icon-btn" id="editAppsBtn" type="button">Apps</button>
+              <span style="font-size:11.5px; color:var(--text-dim);">Toggle BNPL or select affected apps</span>
+            </div>
+            <div class="card-apps-row" id="editAppsRow" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="editNextStep">Next Step (shown on card &amp; Obsidian Tasks.base)</label>
+          <input class="input" id="editNextStep" placeholder="Immediate next action to resume quickly..." />
+        </div>
+
+        <div class="field">
+          <label>Sub-items (## Sub-items — workspace chats &amp; sub-tasks)</label>
+          <div class="items-list" id="editSubItemsList"></div>
+          <div class="add-row">
+            <input class="input" id="newSubItemInput" placeholder="Add a sub-item or workspace chat thread..." />
+            <button class="btn" id="addSubItemBtn" type="button">Add</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="editWorkspace">Workspace Path</label>
+            <input class="input" id="editWorkspace" list="workspaceDatalist" placeholder="/path/to/workspace/..." />
+          </div>
+          <div class="field">
+            <label for="editBranch">Git Branch</label>
+            <input class="input" id="editBranch" placeholder="feat/..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="editTags">Tags (comma-separated)</label>
+          <input class="input" id="editTags" placeholder="design-system, widgetbook" />
+        </div>
+
+        <div class="field">
+          <label for="editSummary">Summary (## Summary section)</label>
+          <textarea class="textarea" id="editSummary" placeholder="Short context about this task..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Files (## Files section — clickable Cursor deep links)</label>
+          <div class="items-list" id="editFilesList"></div>
+          <div class="add-row">
+            <input class="input" id="newFileInput" placeholder="/absolute/path/to/file or cursor://file/..." />
+            <button class="btn" id="addFileBtn" type="button">Add</button>
+          </div>
+        </div>
+
+        <div class="meta-footer" id="drawerMeta"></div>
+      </form>
+      <div class="panel-footer">
+        <div id="trashControls">
+          <button class="btn btn-danger" id="trashBtn" type="button">Move to Trash</button>
+          <span id="trashConfirmGroup" style="display:none; gap:6px; align-items:center;">
+            <span style="font-size:12px; color:var(--danger);">Move to .trash?</span>
+            <button class="btn btn-danger" id="confirmTrashBtn" type="button">Confirm</button>
+            <button class="btn" id="cancelTrashBtn" type="button">Cancel</button>
+          </span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="cancelDrawerBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="saveDrawerBtn" type="button">Save Changes</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Quick-Add Task Modal -->
+  <div class="overlay modal-overlay" id="createOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createHeading">
+      <div class="panel-header">
+        <h2 id="createHeading">New Task</h2>
+        <button class="btn btn-ghost" id="closeCreateBtn" type="button">Esc</button>
+      </div>
+      <form class="panel-body" id="createForm">
+        <div class="field">
+          <label for="createTitle">Title *</label>
+          <input class="input" id="createTitle" required placeholder="e.g. Finish BrandLogo & Widgetbook stories" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="createStatus">Status</label>
+            <select class="select" id="createStatus">
+              <option value="todo">To Do</option>
+              <option value="in-progress">In Progress</option>
+              <option value="needs-attention">Needs Attention</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="createReleaseTarget">Release Target</label>
+            <input class="input" id="createReleaseTarget" placeholder="Optional version / release" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tickets</label>
+          <div class="tickets-hint">One merge ticket per BNPLApp repo and selected app.</div>
+          <div class="tickets-box" id="createTicketsList"></div>
+        </div>
+
+        <div class="field">
+          <label>Done Labels</label>
+          <div class="done-states-box" id="createDoneStatesList"></div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="createAttention" />
+          <span>Flag for urgent attention</span>
+        </label>
+
+        <div class="field">
+          <label>Scope (BNPL / Apps)</label>
+          <div class="scope-toggles-box">
+            <div class="scope-toggles-top">
+              <button class="icon-btn" id="createBnplBtn" type="button">BNPL</button>
+              <button class="icon-btn" id="createAppsBtn" type="button">Apps</button>
+            </div>
+            <div class="card-apps-row" id="createAppsRow" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="createNextStep">Next Step</label>
+          <input class="input" id="createNextStep" placeholder="Immediate next action..." />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="createWorkspace">Workspace Path</label>
+            <input class="input" id="createWorkspace" list="workspaceDatalist" placeholder="/path/to/workspace/..." />
+          </div>
+          <div class="field">
+            <label for="createBranch">Git Branch</label>
+            <input class="input" id="createBranch" placeholder="feat/..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="createTags">Tags (comma-separated)</label>
+          <input class="input" id="createTags" placeholder="design-system, widgetbook" />
+        </div>
+
+        <div class="field">
+          <label for="createSummary">Summary</label>
+          <textarea class="textarea" id="createSummary" placeholder="Short description..."></textarea>
+        </div>
+      </form>
+      <div class="panel-footer">
+        <span style="font-size:11.5px; color:var(--text-dim);">Writes directly to Obsidian Tasks/</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="cancelCreateBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="submitCreateBtn" type="button">Create Task</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configure Apps Modal -->
+  <div class="overlay modal-overlay" id="appsConfigOverlay">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="appsConfigHeading">
+      <div class="panel-header">
+        <h2 id="appsConfigHeading">Configure Apps</h2>
+        <button class="btn btn-ghost" id="closeAppsConfigBtn" type="button">Esc</button>
+      </div>
+      <div class="panel-body">
+        <span style="font-size:12px; color:var(--text-muted);">
+          These app tabs appear at the bottom of cards when <strong>Apps</strong> is toggled on.
+        </span>
+        <div class="items-list" id="appsConfigList"></div>
+        <div class="add-row">
+          <input class="input" id="newAppNameInput" placeholder="Add app name (e.g. MB, TB, Gritzo...)" />
+          <button class="btn" id="addAppNameBtn" type="button">Add</button>
+        </div>
+      </div>
+      <div class="panel-footer">
+        <span style="font-size:11.5px; color:var(--text-dim);">Saved to board-config.json</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="cancelAppsConfigBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="saveAppsConfigBtn" type="button">Save Apps</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configure Reminders Modal -->
+  <div class="overlay modal-overlay" id="reminderConfigOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reminderConfigHeading">
+      <div class="panel-header">
+        <h2 id="reminderConfigHeading">Periodic Task Reminders</h2>
+        <button class="btn btn-ghost" id="closeReminderConfigBtn" type="button">Esc</button>
+      </div>
+      <form class="panel-body" id="reminderConfigForm">
+        <label class="checkbox-row">
+          <input type="checkbox" id="remEnabled" />
+          <span>Enable periodic macOS desktop reminders (runs even when browser tab is closed)</span>
+        </label>
+
+        <div class="field">
+          <label for="remIntervalMinutes">Remind every (minutes) — <span id="remIntervalPretty">2h 30m</span></label>
+          <div class="preset-row" id="remPresets">
+            <button class="preset-chip" type="button" data-mins="60">1h</button>
+            <button class="preset-chip" type="button" data-mins="120">2h</button>
+            <button class="preset-chip" type="button" data-mins="150">2.5h</button>
+            <button class="preset-chip" type="button" data-mins="180">3h</button>
+            <button class="preset-chip" type="button" data-mins="240">4h</button>
+          </div>
+          <input class="input" id="remIntervalMinutes" type="number" min="5" max="1440" step="5" value="150" />
+        </div>
+
+        <div class="field">
+          <label>Include tasks in columns</label>
+          <div class="status-checks-grid">
+            <label class="checkbox-row"><input type="checkbox" class="rem-status-cb" value="in-progress" /><span>In Progress</span></label>
+            <label class="checkbox-row"><input type="checkbox" class="rem-status-cb" value="needs-attention" /><span>Needs Attention</span></label>
+            <label class="checkbox-row"><input type="checkbox" class="rem-status-cb" value="todo" /><span>To Do</span></label>
+            <label class="checkbox-row"><input type="checkbox" class="rem-status-cb" value="done" /><span>Done</span></label>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="remOnlyAttention" />
+          <span>Only remind about urgent / attention-flagged tasks</span>
+        </label>
+
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" id="remActiveHoursEnabled" />
+            <span>Only remind during active hours (quiet hours overnight)</span>
+          </label>
+          <div class="field-row" id="remHoursRow">
+            <div class="field">
+              <label for="remStartHour">Start hour</label>
+              <select class="select" id="remStartHour"></select>
+            </div>
+            <div class="field">
+              <label for="remEndHour">End hour</label>
+              <select class="select" id="remEndHour"></select>
+            </div>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="remSound" />
+          <span>Play notification sound</span>
+        </label>
+
+        <div class="reminder-info-box" id="remStatusInfo"></div>
+      </form>
+      <div class="panel-footer">
+        <button class="btn" id="testReminderBtn" type="button">Send Test Now</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="cancelReminderConfigBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="saveReminderConfigBtn" type="button">Save Reminders</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay modal-overlay" id="digestOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="digestHeading">
+      <div class="panel-header">
+        <h2 id="digestHeading">Daily update</h2>
+        <button class="btn btn-ghost" id="closeDigestBtn" type="button">Esc</button>
+      </div>
+      <div class="panel-body" id="digestBody"></div>
+    </div>
+  </div>
+
+  <datalist id="workspaceDatalist"></datalist>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    const COLUMNS = [
+      { id: 'todo', label: 'To Do', dot: 'dot-todo' },
+      { id: 'in-progress', label: 'In Progress', dot: 'dot-in-progress' },
+      { id: 'needs-attention', label: 'Needs Attention', dot: 'dot-needs-attention' },
+      { id: 'done', label: 'Done', dot: 'dot-done' },
+    ];
+    const DONE_STATE_OPTIONS = ['released', 'merged', 'unreleased', 'yet to be merged'];
+
+    const state = {
+      tasks: [],
+      workspaces: [],
+      tags: [],
+      configuredApps: ['MB', 'TB', 'Gritzo', 'HK', 'HKVital', 'FuelOne'],
+      columnOrder: {
+        todo: [],
+        'in-progress': [],
+        'needs-attention': [],
+        done: [],
+      },
+      reminder: {
+        enabled: true,
+        intervalMinutes: 150,
+        statuses: ['in-progress', 'needs-attention'],
+        onlyAttention: false,
+        activeHoursEnabled: true,
+        activeStartHour: 9,
+        activeEndHour: 21,
+        sound: true,
+      },
+      reminderStatus: {
+        lastSentAt: null,
+        nextReminderAt: null,
+        lastError: null,
+      },
+      vaultName: 'obs',
+      view: 'board',
+      openDigestDate: null,
+      updatesYear: new Date().getFullYear(),
+      updatesMonth: new Date().getMonth(),
+      digestDates: [],
+      filters: {
+        search: '',
+        workspace: '',
+        app: '',
+        tag: '',
+        bnplOnly: false,
+        attentionOnly: false,
+      },
+      activeSlug: null,
+      drawerFiles: [],
+      drawerSubItems: [],
+      drawerBnpl: false,
+      drawerAppsEnabled: false,
+      drawerApps: [],
+      drawerTickets: {},
+      drawerDoneStates: [],
+      drawerDirty: false,
+      createBnpl: false,
+      createAppsEnabled: false,
+      createApps: [],
+      createTickets: {},
+      createDoneStates: [],
+      editingConfiguredApps: [],
+      draggingSlug: null,
+      chat: {
+        open: false,
+        sendingView: null,
+        board: emptyChatSlot(),
+        updates: emptyChatSlot(),
+      },
+    };
+
+    function emptyChatSlot() {
+      return { agentId: null, title: '', renamed: false, messages: [] };
+    }
+
+    function chatKey() {
+      return state.view === 'updates' ? 'updates' : 'board';
+    }
+
+    function currentChat() {
+      return state.chat[chatKey()];
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeHref(url) {
+      const s = String(url || '').trim();
+      if (/^(cursor:\/\/|obsidian:\/\/|https?:\/\/)/i.test(s)) {
+        return s;
+      }
+      return '#';
+    }
+
+    function obsidianUrl(slug) {
+      return `obsidian://open?vault=${encodeURIComponent(state.vaultName)}&file=${encodeURIComponent('Tasks/' + slug)}`;
+    }
+
+    function cursorFileUrl(absPath) {
+      const trimmed = String(absPath || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('cursor://')) return trimmed;
+      if (trimmed.startsWith('/')) return `cursor://file${encodeURI(trimmed)}`;
+      return '';
+    }
+
+    function shortWorkspace(ws) {
+      if (!ws) return '';
+      const parts = ws.split('/').filter(Boolean);
+      const last = parts[parts.length - 1] || ws;
+      if (last.endsWith('.code-workspace')) return last;
+      if (parts.length <= 2) return ws;
+      return parts.slice(-2).join('/');
+    }
+
+    function isHttpUrl(value) {
+      return /^https?:\/\//i.test(String(value || '').trim());
+    }
+
+    function ticketEntries(task) {
+      const tickets = task && task.tickets && typeof task.tickets === 'object' ? task.tickets : {};
+      const entries = Object.entries(tickets)
+        .map(([scope, url]) => [scope, String(url || '').trim()])
+        .filter(([, url]) => isHttpUrl(url));
+      if (entries.length === 0 && isHttpUrl(task && task.ticket)) {
+        return [['ticket', String(task.ticket).trim()]];
+      }
+      return entries;
+    }
+
+    function ticketLabel(scope) {
+      return scope === 'ticket' ? 'Ticket' : scope;
+    }
+
+    function ticketScopesFor(bnpl, appsEnabled, apps, tickets) {
+      const scopes = [];
+      const current = tickets && typeof tickets === 'object' ? tickets : {};
+      const selectedApps = appsEnabled ? apps || [] : [];
+      if ((!bnpl && selectedApps.length === 0) || current.ticket) {
+        scopes.push('ticket');
+      }
+      if (bnpl) scopes.push('BNPLApp');
+      for (const appName of selectedApps) {
+        if (!scopes.includes(appName)) scopes.push(appName);
+      }
+      for (const scope of Object.keys(current)) {
+        if (current[scope] && !scopes.includes(scope)) scopes.push(scope);
+      }
+      if (scopes.length === 0) scopes.push('ticket');
+      return scopes;
+    }
+
+    function readTicketInputs(listId, fallback) {
+      const tickets = { ...(fallback || {}) };
+      const inputs = document.querySelectorAll(`#${listId} input[data-ticket-scope]`);
+      for (const input of inputs) {
+        tickets[input.dataset.ticketScope] = input.value;
+      }
+      return tickets;
+    }
+
+    function collectTicketsFromList(listId) {
+      const tickets = {};
+      const inputs = document.querySelectorAll(`#${listId} input[data-ticket-scope]`);
+      for (const input of inputs) {
+        const url = input.value.trim();
+        if (input.dataset.ticketScope && url) tickets[input.dataset.ticketScope] = url;
+      }
+      return tickets;
+    }
+
+    function renderTicketFields(listId, scopes, tickets) {
+      const wrap = $(listId);
+      wrap.innerHTML = '';
+      for (const scope of scopes) {
+        const row = document.createElement('div');
+        row.className = 'ticket-row';
+        const label = document.createElement('label');
+        label.textContent = ticketLabel(scope);
+        const input = document.createElement('input');
+        input.className = 'input';
+        input.type = 'url';
+        input.dataset.ticketScope = scope;
+        input.placeholder = 'https://redmine.healthkart.com/issues/...';
+        input.value = tickets[scope] || '';
+        row.appendChild(label);
+        row.appendChild(input);
+        wrap.appendChild(row);
+      }
+    }
+
+    function renderDrawerTickets() {
+      state.drawerTickets = readTicketInputs('editTicketsList', state.drawerTickets);
+      renderTicketFields(
+        'editTicketsList',
+        ticketScopesFor(state.drawerBnpl, state.drawerAppsEnabled, state.drawerApps, state.drawerTickets),
+        state.drawerTickets
+      );
+    }
+
+    function renderCreateTickets() {
+      state.createTickets = readTicketInputs('createTicketsList', state.createTickets);
+      renderTicketFields(
+        'createTicketsList',
+        ticketScopesFor(state.createBnpl, state.createAppsEnabled, state.createApps, state.createTickets),
+        state.createTickets
+      );
+    }
+
+    function mergedAppsForTask(taskApps) {
+      const list = [...state.configuredApps];
+      const lower = new Set(list.map((a) => a.toLowerCase()));
+      for (const app of taskApps || []) {
+        if (!lower.has(app.toLowerCase())) {
+          list.push(app);
+          lower.add(app.toLowerCase());
+        }
+      }
+      return list;
+    }
+
+    function showToast(message, isError = false) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (isError ? ' error' : '');
+      el.textContent = message;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem('task-board-theme');
+      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      applyTheme(saved || (prefersLight ? 'light' : 'dark'));
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('task-board-theme', theme);
+      $('themeBtn').textContent = theme === 'dark' ? 'Light' : 'Dark';
+    }
+
+    function parseTagsInput(str) {
+      return Array.from(
+        new Set(
+          String(str || '')
+            .split(',')
+            .map((t) => t.trim().replace(/^#/, ''))
+            .filter(Boolean)
+        )
+      );
+    }
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function isoDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function setView(view) {
+      state.view = view;
+      const updates = view === 'updates';
+      $('board').hidden = updates;
+      $('filterbar').hidden = updates;
+      $('newTaskBtn').hidden = updates;
+      $('updates').hidden = !updates;
+      $('boardViewBtn').classList.toggle('active', !updates);
+      $('updatesViewBtn').classList.toggle('active', updates);
+      renderChat();
+      if (updates) loadUpdates();
+    }
+
+    const CHAT_STORAGE_KEY = 'taskRegistryChat.v1';
+
+    function loadChatSession() {
+      try {
+        const raw = sessionStorage.getItem(CHAT_STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        state.chat.open = Boolean(data.open);
+        if (data.board && data.board.agentId) state.chat.board.agentId = data.board.agentId;
+        if (data.updates && data.updates.agentId) state.chat.updates.agentId = data.updates.agentId;
+      } catch {
+        // ignore a damaged session
+      }
+    }
+
+    function saveChatSession() {
+      sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
+        open: state.chat.open,
+        board: { agentId: state.chat.board.agentId },
+        updates: { agentId: state.chat.updates.agentId },
+      }));
+    }
+
+    function renderChat() {
+      const slot = currentChat();
+      const titleInput = $('chatTitle');
+      if (document.activeElement !== titleInput) titleInput.value = slot.title || '';
+      $('chatViewLabel').textContent = state.view === 'updates' ? 'Updates' : 'Board';
+      const log = $('chatLog');
+      log.replaceChildren();
+      if (!slot.messages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'chat-msg tool';
+        empty.textContent = 'Ask about your tasks. This chat can edit task notes only.';
+        log.appendChild(empty);
+      }
+      for (const message of slot.messages) {
+        const row = document.createElement('div');
+        row.className = 'chat-msg ' + message.role;
+        row.textContent = message.text;
+        log.appendChild(row);
+      }
+      log.scrollTop = log.scrollHeight;
+      $('chatPanel').hidden = !state.chat.open;
+      $('chatBtn').classList.toggle('active', state.chat.open);
+      $('chatBtn').setAttribute('aria-expanded', state.chat.open ? 'true' : 'false');
+      const sending = state.chat.sendingView === chatKey();
+      $('chatStopBtn').hidden = !sending;
+      $('chatSendBtn').disabled = sending;
+      $('chatNewBtn').disabled = sending;
+    }
+
+    async function restoreChatSlot(key) {
+      const slot = state.chat[key];
+      if (!slot.agentId) return;
+      try {
+        const data = await api('api/chat/' + encodeURIComponent(slot.agentId));
+        slot.title = data.title || '';
+        slot.renamed = Boolean(data.renamed);
+        slot.messages = Array.isArray(data.messages) ? data.messages : [];
+      } catch {
+        state.chat[key] = emptyChatSlot();
+        saveChatSession();
+      }
+    }
+
+    function upsertStreamingAssistant(slot, text) {
+      const existing = slot.messages.find((message) => message.role === 'assistant' && message.streaming);
+      if (existing) existing.text = text;
+      else slot.messages.push({ role: 'assistant', text, streaming: true });
+    }
+
+    async function readChatStream(res, slot) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let sawError = false;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let splitAt = buf.indexOf('\n\n');
+        while (splitAt >= 0) {
+          const block = buf.slice(0, splitAt);
+          buf = buf.slice(splitAt + 2);
+          let event = 'message';
+          let dataText = '';
+          for (const line of block.split('\n')) {
+            if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataText += line.slice(5).trim();
+          }
+          if (dataText) {
+            const data = JSON.parse(dataText);
+            if (event === 'ready') {
+              slot.agentId = data.agentId;
+              if (!slot.renamed) slot.title = data.title || slot.title;
+              slot.renamed = Boolean(data.renamed);
+              saveChatSession();
+            } else if (event === 'assistant') {
+              upsertStreamingAssistant(slot, data.text || '');
+            } else if (event === 'tool') {
+              slot.messages.push({ role: 'tool', text: data.text || 'Updated a task note' });
+            } else if (event === 'error') {
+              sawError = true;
+              slot.messages.push({ role: 'error', text: data.error || 'Chat failed' });
+            } else if (event === 'done') {
+              if (data.agentId) slot.agentId = data.agentId;
+              if (data.title && (data.renamed || !slot.renamed)) slot.title = data.title;
+              slot.renamed = Boolean(data.renamed) || slot.renamed;
+              for (const message of slot.messages) delete message.streaming;
+              saveChatSession();
+            }
+            renderChat();
+          }
+          splitAt = buf.indexOf('\n\n');
+        }
+      }
+      if (!sawError && !slot.messages.some((message) => message.role === 'assistant' || message.role === 'error')) {
+        slot.messages.push({ role: 'error', text: 'The chat ended before a reply.' });
+        renderChat();
+      }
+    }
+
+    async function sendChatMessage(event) {
+      event.preventDefault();
+      const key = chatKey();
+      const slot = state.chat[key];
+      if (state.chat.sendingView === key) return;
+      const text = $('chatInput').value.trim();
+      if (!text) return;
+      $('chatInput').value = '';
+      const typedTitle = $('chatTitle').value.trim();
+      if (!slot.agentId && typedTitle) {
+        slot.title = typedTitle;
+        slot.renamed = true;
+      }
+      slot.messages.push({ role: 'user', text });
+      state.chat.sendingView = key;
+      renderChat();
+      const body = { message: text };
+      if (slot.agentId) body.agentId = slot.agentId;
+      else if (slot.renamed && slot.title.trim()) body.title = slot.title.trim();
+      try {
+        const res = await fetch('api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          let message = 'Chat failed (' + res.status + ')';
+          try {
+            const data = await res.json();
+            if (data.error) message = data.error;
+          } catch {
+            // keep the status message
+          }
+          slot.messages.push({ role: 'error', text: message });
+          return;
+        }
+        await readChatStream(res, slot);
+      } catch (err) {
+        slot.messages.push({ role: 'error', text: err.message || 'Chat failed' });
+      } finally {
+        if (state.chat.sendingView === key) state.chat.sendingView = null;
+        for (const message of slot.messages) delete message.streaming;
+        saveChatSession();
+        renderChat();
+      }
+    }
+
+    async function saveChatTitle() {
+      const slot = currentChat();
+      const next = $('chatTitle').value.trim();
+      if (!next) {
+        $('chatTitle').value = slot.title || '';
+        return;
+      }
+      slot.title = next;
+      slot.renamed = true;
+      if (!slot.agentId) return;
+      try {
+        const saved = await api('api/chat/' + encodeURIComponent(slot.agentId), {
+          method: 'PATCH',
+          body: JSON.stringify({ title: next }),
+        });
+        slot.title = saved.title || next;
+        slot.renamed = true;
+      } catch (err) {
+        showToast(err.message || 'Failed to rename chat', true);
+      }
+    }
+
+    async function startNewChat() {
+      const key = chatKey();
+      if (state.chat.sendingView === key) return;
+      const slot = state.chat[key];
+      if (slot.agentId) {
+        try {
+          await api('api/chat/reset', {
+            method: 'POST',
+            body: JSON.stringify({ agentId: slot.agentId }),
+          });
+        } catch (err) {
+          showToast(err.message || 'Failed to clear chat', true);
+          return;
+        }
+      }
+      state.chat[key] = emptyChatSlot();
+      saveChatSession();
+      renderChat();
+      $('chatInput').focus();
+    }
+
+    async function stopChat() {
+      const slot = currentChat();
+      if (!slot.agentId || state.chat.sendingView !== chatKey()) return;
+      try {
+        await api('api/chat/cancel', {
+          method: 'POST',
+          body: JSON.stringify({ agentId: slot.agentId }),
+        });
+      } catch (err) {
+        showToast(err.message || 'Failed to stop chat', true);
+      }
+    }
+
+    function toggleChat(forceOpen) {
+      state.chat.open = typeof forceOpen === 'boolean' ? forceOpen : !state.chat.open;
+      saveChatSession();
+      renderChat();
+      if (state.chat.open) $('chatInput').focus();
+    }
+
+    async function loadUpdates() {
+      const month = `${state.updatesYear}-${String(state.updatesMonth + 1).padStart(2, '0')}`;
+      try {
+        const data = await api(`api/digests?month=${month}`);
+        state.digestDates = data.dates || [];
+        renderUpdates();
+      } catch (err) {
+        showToast(err.message || 'Failed to load updates', true);
+      }
+    }
+
+    function renderUpdates() {
+      const year = state.updatesYear;
+      const month = state.updatesMonth;
+      const label = new Date(year, month, 1).toLocaleString(undefined, {
+        month: 'long',
+        year: 'numeric',
+      });
+      $('updatesMonthLabel').textContent = label;
+      const grid = $('updatesGrid');
+      grid.replaceChildren();
+
+      const head = document.createElement('div');
+      head.className = 'updates-row updates-head';
+      for (const name of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
+        const cell = document.createElement('div');
+        cell.textContent = name;
+        head.appendChild(cell);
+      }
+      grid.appendChild(head);
+
+      const first = new Date(year, month, 1);
+      const dow = first.getDay();
+      const start = new Date(first);
+      if (dow === 0) start.setDate(2);
+      else if (dow === 6) start.setDate(3);
+      else start.setDate(first.getDate() - (dow - 1));
+
+      const endOfMonth = new Date(year, month + 1, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const notes = new Set(state.digestDates);
+      const cursor = new Date(start);
+
+      while (cursor <= endOfMonth) {
+        const row = document.createElement('div');
+        row.className = 'updates-row';
+        for (let i = 0; i < 5; i++) {
+          const cellDate = new Date(cursor);
+          cellDate.setDate(cursor.getDate() + i);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'updates-day';
+          const inMonth = cellDate.getMonth() === month && cellDate.getFullYear() === year;
+          if (!inMonth) {
+            button.classList.add('outside');
+            button.disabled = true;
+            button.tabIndex = -1;
+          } else {
+            const iso = isoDate(cellDate);
+            const midnight = new Date(cellDate);
+            midnight.setHours(0, 0, 0, 0);
+            const hasNote = notes.has(iso);
+            button.textContent = String(cellDate.getDate());
+            if (midnight.getTime() === today.getTime()) button.classList.add('today');
+            if (hasNote) button.classList.add('has-note');
+            if (!hasNote || midnight > today) {
+              button.disabled = true;
+            } else {
+              button.addEventListener('click', () => openDigest(iso));
+            }
+          }
+          row.appendChild(button);
+        }
+        grid.appendChild(row);
+        cursor.setDate(cursor.getDate() + 7);
+      }
+    }
+
+    function renderDigestLines(lines) {
+      const el = document.createElement('div');
+      const items = Array.isArray(lines) && lines.length ? lines : ['None'];
+      el.className = 'digest-lines' + (items.length === 1 && items[0] === 'None' ? ' muted' : '');
+      el.textContent = items.join('\n');
+      return el;
+    }
+
+    async function openDigest(date) {
+      state.openDigestDate = date;
+      try {
+        const data = await api(`api/digests/${date}`);
+        const digest = data.digest || {};
+        $('digestHeading').textContent = date;
+        const body = $('digestBody');
+        body.replaceChildren();
+        const sections = [
+          ['Completed', digest.completed],
+          ['Currently working on', digest.working],
+          ['Needs attention', digest.attention],
+        ];
+        for (const [title, lines] of sections) {
+          const section = document.createElement('section');
+          section.className = 'digest-section';
+          const heading = document.createElement('h3');
+          heading.textContent = title;
+          section.appendChild(heading);
+          section.appendChild(renderDigestLines(lines));
+          body.appendChild(section);
+        }
+        $('digestOverlay').classList.add('open');
+      } catch (err) {
+        showToast(err.message || 'Failed to open update', true);
+      }
+    }
+
+    function closeDigest() {
+      state.openDigestDate = null;
+      $('digestOverlay').classList.remove('open');
+    }
+
+    function shiftUpdatesMonth(delta) {
+      const next = new Date(state.updatesYear, state.updatesMonth + delta, 1);
+      state.updatesYear = next.getFullYear();
+      state.updatesMonth = next.getMonth();
+      loadUpdates();
+    }
+
+    async function fetchTasks() {
+      try {
+        const data = await api('api/tasks', { method: 'GET' });
+        state.tasks = data.tasks || [];
+        state.workspaces = data.workspaces || [];
+        state.tags = data.tags || [];
+        if (Array.isArray(data.configuredApps)) {
+          state.configuredApps = data.configuredApps;
+        }
+        if (data.columnOrder && typeof data.columnOrder === 'object') {
+          state.columnOrder = data.columnOrder;
+        }
+        if (data.reminder && typeof data.reminder === 'object') {
+          state.reminder = data.reminder;
+        }
+        if (data.reminderStatus && typeof data.reminderStatus === 'object') {
+          state.reminderStatus = data.reminderStatus;
+        }
+        state.vaultName = data.vaultName || 'obs';
+        updateReminderButton();
+
+        if (state.filters.workspace && !state.workspaces.includes(state.filters.workspace)) {
+          state.filters.workspace = '';
+        }
+        if (state.filters.tag && !state.tags.includes(state.filters.tag)) {
+          state.filters.tag = '';
+        }
+
+        renderFilters();
+        renderBoard();
+
+        if (state.activeSlug) {
+          const current = state.tasks.find((t) => t.slug === state.activeSlug);
+          if (!current) {
+            closeDrawer();
+          } else if (state.drawerDirty) {
+            $('externalChangeBanner').style.display = 'flex';
+          } else {
+            populateDrawer(current);
+          }
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to load tasks', true);
+      }
+    }
+
+    function getFilteredTasks() {
+      const q = state.filters.search.trim().toLowerCase();
+      return state.tasks.filter((task) => {
+        if (state.filters.workspace && task.workspace !== state.filters.workspace) {
+          return false;
+        }
+        if (state.filters.app && !(task.apps || []).includes(state.filters.app)) {
+          return false;
+        }
+        if (state.filters.bnplOnly && !task.bnpl) {
+          return false;
+        }
+        if (state.filters.tag && !(task.tags || []).includes(state.filters.tag)) {
+          return false;
+        }
+        if (state.filters.attentionOnly && !(task.attention || task.status === 'needs-attention')) {
+          return false;
+        }
+        if (q) {
+          const haystack = [
+            task.title,
+            task.next_step,
+            task.summary,
+            task.workspace,
+            task.branch,
+            task.release_target,
+            task.ticket,
+            ...Object.keys(task.tickets || {}),
+            ...Object.values(task.tickets || {}),
+            ...(task.tags || []),
+            ...(task.apps || []),
+            ...(task.done_states || []),
+            ...(task.sub_items || []).map((s) => s.text),
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderFilters() {
+      const select = $('workspaceFilter');
+      const prevWs = state.filters.workspace;
+      select.innerHTML = '<option value="">All workspaces</option>';
+      const datalist = $('workspaceDatalist');
+      datalist.innerHTML = '';
+
+      for (const ws of state.workspaces) {
+        const opt = document.createElement('option');
+        opt.value = ws;
+        opt.textContent = shortWorkspace(ws);
+        opt.title = ws;
+        select.appendChild(opt);
+
+        const dlOpt = document.createElement('option');
+        dlOpt.value = ws;
+        datalist.appendChild(dlOpt);
+      }
+      select.value = prevWs;
+
+      // App dropdown filter
+      const appSelect = $('appFilter');
+      const prevApp = state.filters.app;
+      const allKnownApps = mergedAppsForTask(state.tasks.flatMap((t) => t.apps || []));
+      appSelect.innerHTML = '<option value="">All apps</option>';
+      for (const app of allKnownApps) {
+        const opt = document.createElement('option');
+        opt.value = app;
+        opt.textContent = app;
+        appSelect.appendChild(opt);
+      }
+      appSelect.value = allKnownApps.includes(prevApp) ? prevApp : '';
+
+      $('bnplFilterToggle').classList.toggle('btn-active-purple', state.filters.bnplOnly);
+      $('attentionToggle').classList.toggle('btn-active', state.filters.attentionOnly);
+
+      const tagWrap = $('tagFilters');
+      tagWrap.innerHTML = '';
+      for (const tag of state.tags) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip' + (state.filters.tag === tag ? ' selected' : '');
+        chip.textContent = `#${tag}`;
+        chip.addEventListener('click', () => {
+          state.filters.tag = state.filters.tag === tag ? '' : tag;
+          renderFilters();
+          renderBoard();
+        });
+        tagWrap.appendChild(chip);
+      }
+
+      const hasAnyFilter =
+        Boolean(state.filters.search.trim()) ||
+        Boolean(state.filters.workspace) ||
+        Boolean(state.filters.app) ||
+        Boolean(state.filters.tag) ||
+        state.filters.bnplOnly ||
+        state.filters.attentionOnly;
+      $('clearFiltersBtn').style.display = hasAnyFilter ? 'inline-flex' : 'none';
+    }
+
+    function clearDragIndicators() {
+      document
+        .querySelectorAll('.card.drop-before, .card.drop-after, .column.drag-over')
+        .forEach((el) => el.classList.remove('drop-before', 'drop-after', 'drag-over'));
+    }
+
+    function sortColumnTasks(status, tasks) {
+      const order = Array.isArray(state.columnOrder && state.columnOrder[status])
+        ? state.columnOrder[status]
+        : [];
+      const rank = new Map();
+      order.forEach((slug, idx) => rank.set(slug, idx));
+      return [...tasks].sort((a, b) => {
+        const aIdx = rank.has(a.slug) ? rank.get(a.slug) : Number.POSITIVE_INFINITY;
+        const bIdx = rank.has(b.slug) ? rank.get(b.slug) : Number.POSITIVE_INFINITY;
+        if (aIdx !== bIdx) return aIdx - bIdx;
+        const createdCmp = String(a.created || '').localeCompare(String(b.created || ''));
+        if (createdCmp !== 0) return createdCmp;
+        return String(a.slug || '').localeCompare(String(b.slug || ''));
+      });
+    }
+
+    function renderBoard() {
+      const filtered = getFilteredTasks();
+      $('countPill').textContent =
+        filtered.length === state.tasks.length
+          ? `${state.tasks.length} ${state.tasks.length === 1 ? 'task' : 'tasks'}`
+          : `${filtered.length} / ${state.tasks.length} tasks`;
+
+      const board = $('board');
+      board.innerHTML = '';
+
+      for (const col of COLUMNS) {
+        const colTasks = sortColumnTasks(
+          col.id,
+          filtered.filter((t) => t.status === col.id)
+        );
+        const colEl = document.createElement('section');
+        colEl.className = 'column';
+        colEl.dataset.status = col.id;
+
+        colEl.innerHTML = `
+          <div class="column-header">
+            <div class="column-title-wrap">
+              <span class="status-dot ${col.dot}"></span>
+              <span class="column-title">${escapeHtml(col.label)}</span>
+              <span class="column-count">${colTasks.length}</span>
+            </div>
+            <button class="btn btn-ghost col-add-btn" type="button" title="Add task to ${escapeHtml(col.label)}">+</button>
+          </div>
+          <div class="column-body"></div>
+        `;
+
+        colEl.querySelector('.col-add-btn').addEventListener('click', () => {
+          openCreateModal(col.id);
+        });
+
+        let dragDepth = 0;
+        colEl.addEventListener('dragenter', (e) => {
+          e.preventDefault();
+          dragDepth++;
+          colEl.classList.add('drag-over');
+        });
+        colEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        });
+        colEl.addEventListener('dragleave', () => {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0) {
+            colEl.classList.remove('drag-over');
+          }
+        });
+        colEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dragDepth = 0;
+          clearDragIndicators();
+          const slug = e.dataTransfer.getData('text/plain') || state.draggingSlug;
+          if (slug) {
+            moveOrReorderTask(slug, col.id, null, false);
+          }
+        });
+
+        const bodyEl = colEl.querySelector('.column-body');
+        if (colTasks.length === 0) {
+          bodyEl.innerHTML = `<div class="empty-col">Drop tasks here</div>`;
+        } else {
+          for (const task of colTasks) {
+            bodyEl.appendChild(createCardElement(task));
+          }
+        }
+
+        board.appendChild(colEl);
+      }
+    }
+
+    function createCardElement(task) {
+      const card = document.createElement('article');
+      card.className = 'card' + (task.attention ? ' attention-card' : '');
+      card.draggable = true;
+      card.dataset.slug = task.slug;
+
+      const wsCursor = cursorFileUrl(task.workspace);
+      const obsLink = obsidianUrl(task.slug);
+      const tickets = ticketEntries(task);
+
+      const metaPills = [];
+      const subItems = task.sub_items || [];
+      if (subItems.length > 0) {
+        const doneSub = subItems.filter((s) => s.done).length;
+        metaPills.push(
+          `<span class="pill" title="${doneSub}/${subItems.length} sub-items done">Sub ${doneSub}/${subItems.length}</span>`
+        );
+      }
+      if (task.release_target) {
+        metaPills.push(`<span class="pill pill-release" title="Release target">${escapeHtml(task.release_target)}</span>`);
+      }
+      for (const doneState of task.done_states || []) {
+        metaPills.push(`<span class="pill pill-done-state">${escapeHtml(doneState)}</span>`);
+      }
+      if (task.branch) {
+        metaPills.push(`<span class="pill pill-mono" title="Branch: ${escapeHtml(task.branch)}">${escapeHtml(task.branch)}</span>`);
+      }
+
+      const selectedApps = task.apps || [];
+      const appsLabel = selectedApps.length > 0 ? `Apps (${selectedApps.length})` : 'Apps';
+      const appTabsHtml = task.apps_enabled
+        ? `<div class="card-apps-row">${mergedAppsForTask(selectedApps)
+            .map((appName) => {
+              const isSelected = selectedApps.includes(appName);
+              return `<button class="app-tab-btn ${isSelected ? 'selected' : ''}" type="button" data-app="${escapeHtml(appName)}" title="Toggle ${escapeHtml(appName)}">${escapeHtml(appName)}</button>`;
+            })
+            .join('')}</div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-title">${escapeHtml(task.title)}</div>
+          ${task.attention ? '<span class="attention-badge">Urgent</span>' : ''}
+        </div>
+        ${
+          task.next_step
+            ? `<div class="next-step-box" title="${escapeHtml(task.next_step)}"><span class="next-step-label">Next:</span>${escapeHtml(task.next_step)}</div>`
+            : ''
+        }
+        ${metaPills.length ? `<div class="meta-row">${metaPills.join('')}</div>` : ''}
+        <div class="card-footer">
+          <div class="card-links">
+            <button class="icon-btn bnpl-toggle-btn ${task.bnpl ? 'active-bnpl' : ''}" type="button" title="Toggle BNPL">BNPL</button>
+            <button class="icon-btn apps-toggle-btn ${task.apps_enabled ? 'active-apps' : ''}" type="button" title="Toggle Apps list">${escapeHtml(appsLabel)}</button>
+          </div>
+          <div class="card-links">
+            <button class="icon-btn attn-toggle-btn ${task.attention ? 'active-warn' : ''}" type="button" title="Toggle urgent attention">!</button>
+            ${
+              wsCursor
+                ? `<a class="icon-btn deep-link" href="${escapeHtml(safeHref(wsCursor))}" title="Open workspace in Cursor">Cursor</a>`
+                : ''
+            }
+            ${tickets
+              .map(
+                ([scope, url]) =>
+                  `<a class="icon-btn deep-link" href="${escapeHtml(safeHref(url))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(url)}">${escapeHtml(ticketLabel(scope))}</a>`
+              )
+              .join('')}
+            <a class="icon-btn deep-link" href="${escapeHtml(safeHref(obsLink))}" title="Open note in Obsidian">Obs</a>
+          </div>
+        </div>
+        ${appTabsHtml}
+      `;
+
+      card.addEventListener('dragstart', (e) => {
+        state.draggingSlug = task.slug;
+        e.dataTransfer.setData('text/plain', task.slug);
+        e.dataTransfer.effectAllowed = 'move';
+        requestAnimationFrame(() => card.classList.add('dragging'));
+      });
+
+      card.addEventListener('dragend', () => {
+        state.draggingSlug = null;
+        card.classList.remove('dragging');
+        clearDragIndicators();
+      });
+
+      card.addEventListener('dragover', (e) => {
+        if (!state.draggingSlug || state.draggingSlug === task.slug) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'move';
+        const rect = card.getBoundingClientRect();
+        const isBefore = e.clientY < rect.top + rect.height / 2;
+        card.classList.toggle('drop-before', isBefore);
+        card.classList.toggle('drop-after', !isBefore);
+      });
+
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('drop-before', 'drop-after');
+      });
+
+      card.addEventListener('drop', (e) => {
+        const draggedSlug = e.dataTransfer.getData('text/plain') || state.draggingSlug;
+        if (!draggedSlug || draggedSlug === task.slug) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = card.getBoundingClientRect();
+        const placeBefore = e.clientY < rect.top + rect.height / 2;
+        clearDragIndicators();
+        moveOrReorderTask(draggedSlug, task.status, task.slug, placeBefore);
+      });
+
+      card.addEventListener('click', (e) => {
+        if (
+          e.target.closest(
+            '.deep-link, .attn-toggle-btn, .bnpl-toggle-btn, .apps-toggle-btn, .app-tab-btn'
+          )
+        ) {
+          return;
+        }
+        openDrawer(task.slug);
+      });
+
+      card.querySelectorAll('.deep-link').forEach((el) => {
+        el.addEventListener('click', (e) => e.stopPropagation());
+      });
+
+      card.querySelector('.attn-toggle-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        patchCardFields(task.slug, { attention: !task.attention });
+      });
+
+      card.querySelector('.bnpl-toggle-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        patchCardFields(task.slug, { bnpl: !task.bnpl });
+      });
+
+      card.querySelector('.apps-toggle-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        patchCardFields(task.slug, { apps_enabled: !task.apps_enabled });
+      });
+
+      card.querySelectorAll('.app-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const appName = btn.dataset.app;
+          const currentApps = task.apps || [];
+          const nextApps = currentApps.includes(appName)
+            ? currentApps.filter((a) => a !== appName)
+            : [...currentApps, appName];
+          patchCardFields(task.slug, { apps: nextApps, apps_enabled: true });
+        });
+      });
+
+      return card;
+    }
+
+    async function patchCardFields(slug, patch) {
+      const task = state.tasks.find((t) => t.slug === slug);
+      if (!task) return;
+      const snapshot = { ...task, apps: [...(task.apps || [])], sub_items: [...(task.sub_items || [])] };
+      Object.assign(task, patch);
+      renderBoard();
+
+      try {
+        const { task: updated } = await api(`api/tasks/${encodeURIComponent(slug)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+        const idx = state.tasks.findIndex((t) => t.slug === slug);
+        if (idx !== -1) state.tasks[idx] = updated;
+        renderFilters();
+        renderBoard();
+      } catch (err) {
+        const idx = state.tasks.findIndex((t) => t.slug === slug);
+        if (idx !== -1) state.tasks[idx] = snapshot;
+        renderBoard();
+        showToast(err.message || 'Failed to update task', true);
+      }
+    }
+
+    async function moveOrReorderTask(slug, targetStatus, targetSlug, placeBefore) {
+      const task = state.tasks.find((t) => t.slug === slug);
+      if (!task) return;
+
+      const prevStatus = task.status;
+      const prevOrderSnapshot = JSON.parse(JSON.stringify(state.columnOrder || {}));
+      const statusChanged = prevStatus !== targetStatus;
+
+      // Build complete ordered slug lists for affected columns (preserves tasks hidden by filters)
+      const nextOrder = {};
+      for (const col of COLUMNS) {
+        const allInCol = sortColumnTasks(
+          col.id,
+          state.tasks.filter((t) => t.status === col.id)
+        ).map((t) => t.slug);
+        nextOrder[col.id] = allInCol;
+      }
+
+      // Remove dragged slug from its current column list
+      nextOrder[prevStatus] = (nextOrder[prevStatus] || []).filter((s) => s !== slug);
+
+      // Insert dragged slug into target column list at exact requested position
+      const destList = (nextOrder[targetStatus] || []).filter((s) => s !== slug);
+      if (targetSlug && destList.includes(targetSlug)) {
+        const idx = destList.indexOf(targetSlug);
+        destList.splice(placeBefore ? idx : idx + 1, 0, slug);
+      } else {
+        destList.push(slug);
+      }
+      nextOrder[targetStatus] = destList;
+
+      // No-op check if same status and identical order
+      const prevDest = sortColumnTasks(
+        targetStatus,
+        state.tasks.filter((t) => t.status === targetStatus)
+      ).map((t) => t.slug);
+      if (!statusChanged && prevDest.join(',') === destList.join(',')) {
+        return;
+      }
+
+      task.status = targetStatus;
+      state.columnOrder = nextOrder;
+      renderBoard();
+
+      try {
+        if (statusChanged) {
+          const { task: updated } = await api(`api/tasks/${encodeURIComponent(slug)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: targetStatus }),
+          });
+          const idx = state.tasks.findIndex((t) => t.slug === slug);
+          if (idx !== -1) state.tasks[idx] = updated;
+        }
+        const savedCfg = await api('api/config', {
+          method: 'PUT',
+          body: JSON.stringify({ columnOrder: nextOrder }),
+        });
+        if (savedCfg.columnOrder) state.columnOrder = savedCfg.columnOrder;
+        renderBoard();
+        if (statusChanged) {
+          const colLabel = COLUMNS.find((c) => c.id === targetStatus)?.label || targetStatus;
+          showToast(`Moved to ${colLabel}`);
+        }
+      } catch (err) {
+        task.status = prevStatus;
+        state.columnOrder = prevOrderSnapshot;
+        renderBoard();
+        showToast(err.message || 'Failed to reorder task', true);
+      }
+    }
+
+    /* Drawer */
+    function openDrawer(slug) {
+      const task = state.tasks.find((t) => t.slug === slug);
+      if (!task) return;
+      state.activeSlug = slug;
+      state.drawerDirty = false;
+      $('externalChangeBanner').style.display = 'none';
+      resetTrashConfirm();
+      populateDrawer(task);
+      $('drawerOverlay').classList.add('open');
+      $('editTitle').focus();
+    }
+
+    function populateDrawer(task) {
+      $('drawerHeading').textContent = task.title;
+      $('editTitle').value = task.title || '';
+      $('editStatus').value = task.status || 'todo';
+      $('editReleaseTarget').value = task.release_target || '';
+      state.drawerTickets = { ...(task.tickets || {}) };
+      if (!Object.keys(state.drawerTickets).length && task.ticket) {
+        state.drawerTickets = { ticket: task.ticket };
+      }
+      $('editTicketsList').innerHTML = '';
+      state.drawerDoneStates = [...(task.done_states || [])];
+      renderDrawerDoneStates();
+      $('editAttention').checked = Boolean(task.attention);
+      $('editNextStep').value = task.next_step || '';
+      $('editWorkspace').value = task.workspace || '';
+      $('editBranch').value = task.branch || '';
+      $('editTags').value = (task.tags || []).join(', ');
+      $('editSummary').value = task.summary || '';
+
+      state.drawerBnpl = Boolean(task.bnpl);
+      state.drawerAppsEnabled = Boolean(task.apps_enabled);
+      state.drawerApps = [...(task.apps || [])];
+      renderDrawerScope();
+
+      state.drawerSubItems = (task.sub_items || []).map((s) => ({ ...s }));
+      renderDrawerSubItems();
+
+      state.drawerFiles = (task.files || []).map((f) => ({ ...f }));
+      renderDrawerFiles();
+
+      const links = [];
+      links.push(
+        `<a class="btn" href="${escapeHtml(safeHref(obsidianUrl(task.slug)))}">Open in Obsidian</a>`
+      );
+      const wsCursor = cursorFileUrl(task.workspace);
+      if (wsCursor) {
+        links.push(
+          `<a class="btn" href="${escapeHtml(safeHref(wsCursor))}">Open Workspace in Cursor</a>`
+        );
+      }
+      for (const [scope, url] of ticketEntries(task)) {
+        const label = scope === 'ticket' ? 'Open Ticket' : `Open ${scope} Ticket`;
+        links.push(
+          `<a class="btn" href="${escapeHtml(safeHref(url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
+        );
+      }
+      $('drawerLinks').innerHTML = links.join('');
+      $('drawerMeta').innerHTML = `
+        <span>File: ${escapeHtml(task.slug)}.md</span>
+        <span>Created: ${escapeHtml(task.created)}</span>
+        <span>Updated: ${escapeHtml(task.updated)}</span>
+      `;
+    }
+
+    function renderDrawerScope() {
+      $('editBnplBtn').classList.toggle('active-bnpl', state.drawerBnpl);
+      $('editAppsBtn').classList.toggle('active-apps', state.drawerAppsEnabled);
+      const row = $('editAppsRow');
+      if (!state.drawerAppsEnabled) {
+        row.style.display = 'none';
+        row.innerHTML = '';
+        renderDrawerTickets();
+        return;
+      }
+      row.style.display = 'flex';
+      row.innerHTML = '';
+      for (const appName of mergedAppsForTask(state.drawerApps)) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'app-tab-btn' + (state.drawerApps.includes(appName) ? ' selected' : '');
+        btn.textContent = appName;
+        btn.addEventListener('click', () => {
+          if (state.drawerApps.includes(appName)) {
+            state.drawerApps = state.drawerApps.filter((a) => a !== appName);
+          } else {
+            state.drawerApps = [...state.drawerApps, appName];
+          }
+          state.drawerDirty = true;
+          renderDrawerScope();
+        });
+        row.appendChild(btn);
+      }
+      renderDrawerTickets();
+    }
+
+    function renderDrawerDoneStates() {
+      const wrap = $('editDoneStatesList');
+      const selected = new Set((state.drawerDoneStates || []).map((s) => String(s).toLowerCase()));
+      wrap.innerHTML = '';
+      for (const option of DONE_STATE_OPTIONS) {
+        const row = document.createElement('label');
+        row.className = 'done-state-check';
+        row.innerHTML = `
+          <input type="checkbox" value="${escapeHtml(option)}" ${selected.has(option) ? 'checked' : ''} />
+          <span>${escapeHtml(option)}</span>
+        `;
+        const check = row.querySelector('input');
+        check.addEventListener('change', () => {
+          if (check.checked) {
+            state.drawerDoneStates = Array.from(new Set([...(state.drawerDoneStates || []), option]));
+          } else {
+            state.drawerDoneStates = (state.drawerDoneStates || []).filter((v) => v !== option);
+          }
+          state.drawerDirty = true;
+        });
+        wrap.appendChild(row);
+      }
+    }
+
+    function renderDrawerSubItems() {
+      const wrap = $('editSubItemsList');
+      wrap.innerHTML = '';
+      if (state.drawerSubItems.length === 0) {
+        wrap.innerHTML = `<span style="font-size:12px; color:var(--text-dim);">No sub-items yet.</span>`;
+        return;
+      }
+      state.drawerSubItems.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        row.innerHTML = `
+          <div class="subitem-edit-left">
+            <input type="checkbox" ${item.done ? 'checked' : ''} />
+            <input class="subitem-edit-text ${item.done ? 'done' : ''}" type="text" value="${escapeHtml(item.text)}" />
+          </div>
+          <button class="btn btn-ghost" type="button" title="Remove sub-item">&times;</button>
+        `;
+        const check = row.querySelector('input[type="checkbox"]');
+        const textInput = row.querySelector('.subitem-edit-text');
+        check.addEventListener('change', () => {
+          state.drawerSubItems[idx].done = check.checked;
+          textInput.classList.toggle('done', check.checked);
+          state.drawerDirty = true;
+        });
+        textInput.addEventListener('input', () => {
+          state.drawerSubItems[idx].text = textInput.value;
+          state.drawerDirty = true;
+        });
+        row.querySelector('button').addEventListener('click', () => {
+          state.drawerSubItems.splice(idx, 1);
+          state.drawerDirty = true;
+          renderDrawerSubItems();
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    function addSubItemToDrawer() {
+      const text = $('newSubItemInput').value.trim();
+      if (!text) return;
+      state.drawerSubItems.push({ text, done: false });
+      state.drawerDirty = true;
+      $('newSubItemInput').value = '';
+      renderDrawerSubItems();
+    }
+
+    function renderDrawerFiles() {
+      const wrap = $('editFilesList');
+      wrap.innerHTML = '';
+      if (state.drawerFiles.length === 0) {
+        wrap.innerHTML = `<span style="font-size:12px; color:var(--text-dim);">No files linked yet.</span>`;
+        return;
+      }
+      state.drawerFiles.forEach((file, idx) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const href = safeHref(file.url || cursorFileUrl(file.path));
+        row.innerHTML = `
+          <a href="${escapeHtml(href)}" title="${escapeHtml(file.path || file.url)}">${escapeHtml(file.label || file.path || file.url)}</a>
+          <button class="btn btn-ghost" type="button" title="Remove file">&times;</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          state.drawerFiles.splice(idx, 1);
+          state.drawerDirty = true;
+          renderDrawerFiles();
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    function addFileToDrawer() {
+      const raw = $('newFileInput').value.trim();
+      if (!raw) return;
+      let url = raw;
+      let path = raw;
+      if (raw.startsWith('/')) {
+        url = `cursor://file${encodeURI(raw)}`;
+      } else if (raw.startsWith('cursor://file')) {
+        path = decodeURIComponent(raw.slice('cursor://file'.length));
+      }
+      const label = path.split('/').filter(Boolean).pop() || raw;
+      state.drawerFiles.push({ label, url, path });
+      state.drawerDirty = true;
+      $('newFileInput').value = '';
+      renderDrawerFiles();
+    }
+
+    function closeDrawer() {
+      state.activeSlug = null;
+      state.drawerDirty = false;
+      $('drawerOverlay').classList.remove('open');
+      resetTrashConfirm();
+    }
+
+    function resetTrashConfirm() {
+      $('trashBtn').style.display = 'inline-flex';
+      $('trashConfirmGroup').style.display = 'none';
+    }
+
+    async function saveDrawer() {
+      if (!state.activeSlug) return;
+      const title = $('editTitle').value.trim();
+      if (!title) {
+        showToast('Title is required', true);
+        $('editTitle').focus();
+        return;
+      }
+
+      if ($('newSubItemInput').value.trim()) {
+        addSubItemToDrawer();
+      }
+      if ($('newFileInput').value.trim()) {
+        addFileToDrawer();
+      }
+
+      const payload = {
+        title,
+        status: $('editStatus').value,
+        release_target: $('editReleaseTarget').value.trim(),
+        tickets: collectTicketsFromList('editTicketsList'),
+        done_states: state.drawerDoneStates,
+        attention: $('editAttention').checked,
+        bnpl: state.drawerBnpl,
+        apps_enabled: state.drawerAppsEnabled,
+        apps: state.drawerApps,
+        next_step: $('editNextStep').value.trim(),
+        workspace: $('editWorkspace').value.trim(),
+        branch: $('editBranch').value.trim(),
+        tags: parseTagsInput($('editTags').value),
+        summary: $('editSummary').value,
+        sub_items: state.drawerSubItems.filter((s) => s.text.trim()),
+        files: state.drawerFiles,
+      };
+
+      try {
+        await api(`api/tasks/${encodeURIComponent(state.activeSlug)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        state.drawerDirty = false;
+        closeDrawer();
+        await fetchTasks();
+        showToast('Task saved');
+      } catch (err) {
+        showToast(err.message || 'Failed to save task', true);
+      }
+    }
+
+    async function trashActiveTask() {
+      if (!state.activeSlug) return;
+      const slug = state.activeSlug;
+      try {
+        await api(`api/tasks/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+        closeDrawer();
+        await fetchTasks();
+        showToast('Moved to Obsidian .trash/');
+      } catch (err) {
+        showToast(err.message || 'Failed to trash task', true);
+      }
+    }
+
+    /* Create Modal */
+    function renderCreateScope() {
+      $('createBnplBtn').classList.toggle('active-bnpl', state.createBnpl);
+      $('createAppsBtn').classList.toggle('active-apps', state.createAppsEnabled);
+      const row = $('createAppsRow');
+      if (!state.createAppsEnabled) {
+        row.style.display = 'none';
+        row.innerHTML = '';
+        renderCreateTickets();
+        return;
+      }
+      row.style.display = 'flex';
+      row.innerHTML = '';
+      for (const appName of state.configuredApps) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'app-tab-btn' + (state.createApps.includes(appName) ? ' selected' : '');
+        btn.textContent = appName;
+        btn.addEventListener('click', () => {
+          if (state.createApps.includes(appName)) {
+            state.createApps = state.createApps.filter((a) => a !== appName);
+          } else {
+            state.createApps = [...state.createApps, appName];
+          }
+          renderCreateScope();
+        });
+        row.appendChild(btn);
+      }
+      renderCreateTickets();
+    }
+
+    function renderCreateDoneStates() {
+      const wrap = $('createDoneStatesList');
+      const selected = new Set((state.createDoneStates || []).map((s) => String(s).toLowerCase()));
+      wrap.innerHTML = '';
+      for (const option of DONE_STATE_OPTIONS) {
+        const row = document.createElement('label');
+        row.className = 'done-state-check';
+        row.innerHTML = `
+          <input type="checkbox" value="${escapeHtml(option)}" ${selected.has(option) ? 'checked' : ''} />
+          <span>${escapeHtml(option)}</span>
+        `;
+        const check = row.querySelector('input');
+        check.addEventListener('change', () => {
+          if (check.checked) {
+            state.createDoneStates = Array.from(new Set([...(state.createDoneStates || []), option]));
+          } else {
+            state.createDoneStates = (state.createDoneStates || []).filter((v) => v !== option);
+          }
+        });
+        wrap.appendChild(row);
+      }
+    }
+
+    function openCreateModal(defaultStatus = 'todo') {
+      $('createForm').reset();
+      $('createStatus').value = defaultStatus;
+      state.createDoneStates = [];
+      renderCreateDoneStates();
+      state.createBnpl = state.filters.bnplOnly;
+      state.createAppsEnabled = Boolean(state.filters.app);
+      state.createApps = state.filters.app ? [state.filters.app] : [];
+      state.createTickets = {};
+      $('createTicketsList').innerHTML = '';
+      renderCreateScope();
+
+      if (state.filters.workspace) {
+        $('createWorkspace').value = state.filters.workspace;
+      }
+      if (state.filters.tag) {
+        $('createTags').value = state.filters.tag;
+      }
+      $('createOverlay').classList.add('open');
+      $('createTitle').focus();
+    }
+
+    function closeCreateModal() {
+      $('createOverlay').classList.remove('open');
+    }
+
+    async function submitCreate() {
+      const title = $('createTitle').value.trim();
+      if (!title) {
+        showToast('Title is required', true);
+        $('createTitle').focus();
+        return;
+      }
+
+      const payload = {
+        title,
+        status: $('createStatus').value,
+        release_target: $('createReleaseTarget').value.trim(),
+        tickets: collectTicketsFromList('createTicketsList'),
+        done_states: state.createDoneStates,
+        attention: $('createAttention').checked,
+        bnpl: state.createBnpl,
+        apps_enabled: state.createAppsEnabled,
+        apps: state.createApps,
+        next_step: $('createNextStep').value.trim(),
+        workspace: $('createWorkspace').value.trim(),
+        branch: $('createBranch').value.trim(),
+        tags: parseTagsInput($('createTags').value),
+        summary: $('createSummary').value,
+      };
+
+      try {
+        await api('api/tasks', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        closeCreateModal();
+        await fetchTasks();
+        showToast('Task created');
+      } catch (err) {
+        showToast(err.message || 'Failed to create task', true);
+      }
+    }
+
+    /* Configure Apps Modal */
+    function openAppsConfigModal() {
+      state.editingConfiguredApps = [...state.configuredApps];
+      $('newAppNameInput').value = '';
+      renderAppsConfigList();
+      $('appsConfigOverlay').classList.add('open');
+      $('newAppNameInput').focus();
+    }
+
+    function closeAppsConfigModal() {
+      $('appsConfigOverlay').classList.remove('open');
+    }
+
+    function renderAppsConfigList() {
+      const wrap = $('appsConfigList');
+      wrap.innerHTML = '';
+      if (state.editingConfiguredApps.length === 0) {
+        wrap.innerHTML = `<span style="font-size:12px; color:var(--text-dim);">No apps configured. Add one below.</span>`;
+        return;
+      }
+      state.editingConfiguredApps.forEach((appName, idx) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        row.innerHTML = `
+          <span style="font-weight:550;">${escapeHtml(appName)}</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-ghost move-up-btn" type="button" title="Move up" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button class="btn btn-ghost move-down-btn" type="button" title="Move down" ${idx === state.editingConfiguredApps.length - 1 ? 'disabled' : ''}>&darr;</button>
+            <button class="btn btn-ghost remove-app-btn" type="button" title="Remove">&times;</button>
+          </div>
+        `;
+        row.querySelector('.move-up-btn').addEventListener('click', () => {
+          if (idx === 0) return;
+          const arr = state.editingConfiguredApps;
+          [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+          renderAppsConfigList();
+        });
+        row.querySelector('.move-down-btn').addEventListener('click', () => {
+          const arr = state.editingConfiguredApps;
+          if (idx === arr.length - 1) return;
+          [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+          renderAppsConfigList();
+        });
+        row.querySelector('.remove-app-btn').addEventListener('click', () => {
+          state.editingConfiguredApps.splice(idx, 1);
+          renderAppsConfigList();
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    function addAppToConfigList() {
+      const raw = $('newAppNameInput').value.trim();
+      if (!raw) return;
+      const exists = state.editingConfiguredApps.some(
+        (a) => a.toLowerCase() === raw.toLowerCase()
+      );
+      if (exists) {
+        showToast(`${raw} is already in the list`, true);
+        return;
+      }
+      state.editingConfiguredApps.push(raw);
+      $('newAppNameInput').value = '';
+      renderAppsConfigList();
+    }
+
+    async function saveAppsConfig() {
+      if ($('newAppNameInput').value.trim()) {
+        addAppToConfigList();
+      }
+      try {
+        const saved = await api('api/config', {
+          method: 'PUT',
+          body: JSON.stringify({ apps: state.editingConfiguredApps }),
+        });
+        state.configuredApps = saved.apps || [];
+        closeAppsConfigModal();
+        renderFilters();
+        renderBoard();
+        if (state.activeSlug) renderDrawerScope();
+        showToast('Apps list updated');
+      } catch (err) {
+        showToast(err.message || 'Failed to save apps config', true);
+      }
+    }
+
+    /* Reminder Config Modal & Banner */
+    function formatMinutesShort(mins) {
+      const n = Math.max(5, Math.round(Number(mins) || 150));
+      const h = Math.floor(n / 60);
+      const m = n % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function formatClockTime(ts) {
+      if (!ts) return '—';
+      try {
+        return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return '—';
+      }
+    }
+
+    function initHourSelects() {
+      const startSel = $('remStartHour');
+      const endSel = $('remEndHour');
+      if (startSel.options.length > 0) return;
+      for (let h = 0; h < 24; h++) {
+        const label = `${String(h).padStart(2, '0')}:00`;
+        const o1 = document.createElement('option');
+        o1.value = String(h);
+        o1.textContent = label;
+        startSel.appendChild(o1);
+        const o2 = document.createElement('option');
+        o2.value = String(h);
+        o2.textContent = label;
+        endSel.appendChild(o2);
+      }
+    }
+
+    function updateReminderButton() {
+      const btn = $('reminderConfigBtn');
+      if (state.reminder && state.reminder.enabled) {
+        btn.textContent = `Reminders: ${formatMinutesShort(state.reminder.intervalMinutes)}`;
+        btn.title = state.reminderStatus && state.reminderStatus.nextReminderAt
+          ? `Next reminder at ${formatClockTime(state.reminderStatus.nextReminderAt)}`
+          : 'Periodic reminders enabled';
+      } else {
+        btn.textContent = 'Reminders: Off';
+        btn.title = 'Periodic reminders disabled';
+      }
+    }
+
+    function updateReminderModalPreview() {
+      const mins = Number($('remIntervalMinutes').value) || 150;
+      $('remIntervalPretty').textContent = formatMinutesShort(mins);
+      document.querySelectorAll('#remPresets .preset-chip').forEach((chip) => {
+        chip.classList.toggle('selected', Number(chip.dataset.mins) === mins);
+      });
+      $('remHoursRow').style.opacity = $('remActiveHoursEnabled').checked ? '1' : '0.45';
+
+      const selectedStatuses = new Set(
+        Array.from(document.querySelectorAll('.rem-status-cb'))
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value)
+      );
+      const onlyAttn = $('remOnlyAttention').checked;
+      const matchingCount = state.tasks.filter((t) => {
+        if (!selectedStatuses.has(t.status)) return false;
+        if (onlyAttn && !(t.attention || t.status === 'needs-attention')) return false;
+        return true;
+      }).length;
+
+      const nextStr = state.reminder.enabled
+        ? formatClockTime(state.reminderStatus.nextReminderAt)
+        : 'Disabled';
+      const lastStr = state.reminderStatus.lastSentAt
+        ? formatClockTime(state.reminderStatus.lastSentAt)
+        : 'Never';
+      $('remStatusInfo').innerHTML = `
+        <span>Currently matching tasks: <strong>${matchingCount}</strong></span>
+        <span>Next scheduled: <strong>${escapeHtml(nextStr)}</strong> · Last sent: <strong>${escapeHtml(lastStr)}</strong></span>
+      `;
+    }
+
+    function openReminderConfigModal() {
+      initHourSelects();
+      const rem = state.reminder || {};
+      $('remEnabled').checked = rem.enabled !== false;
+      $('remIntervalMinutes').value = rem.intervalMinutes || 150;
+      const statuses = new Set(rem.statuses || ['in-progress', 'needs-attention']);
+      document.querySelectorAll('.rem-status-cb').forEach((cb) => {
+        cb.checked = statuses.has(cb.value);
+      });
+      $('remOnlyAttention').checked = Boolean(rem.onlyAttention);
+      $('remActiveHoursEnabled').checked = rem.activeHoursEnabled !== false;
+      $('remStartHour').value = String(rem.activeStartHour ?? 9);
+      $('remEndHour').value = String(rem.activeEndHour ?? 21);
+      $('remSound').checked = rem.sound !== false;
+      updateReminderModalPreview();
+      $('reminderConfigOverlay').classList.add('open');
+    }
+
+    function closeReminderConfigModal() {
+      $('reminderConfigOverlay').classList.remove('open');
+    }
+
+    function readReminderForm() {
+      const statuses = Array.from(document.querySelectorAll('.rem-status-cb'))
+        .filter((cb) => cb.checked)
+        .map((cb) => cb.value);
+      const rawMins = Number($('remIntervalMinutes').value);
+      return {
+        enabled: $('remEnabled').checked,
+        intervalMinutes: Number.isFinite(rawMins) ? Math.max(5, Math.min(1440, Math.round(rawMins))) : 150,
+        statuses: statuses.length > 0 ? statuses : ['in-progress', 'needs-attention'],
+        onlyAttention: $('remOnlyAttention').checked,
+        activeHoursEnabled: $('remActiveHoursEnabled').checked,
+        activeStartHour: Number($('remStartHour').value),
+        activeEndHour: Number($('remEndHour').value),
+        sound: $('remSound').checked,
+      };
+    }
+
+    async function saveReminderConfig() {
+      const reminder = readReminderForm();
+      try {
+        const saved = await api('api/config', {
+          method: 'PUT',
+          body: JSON.stringify({ reminder }),
+        });
+        if (saved.reminder) state.reminder = saved.reminder;
+        if (saved.reminderStatus) state.reminderStatus = saved.reminderStatus;
+        updateReminderButton();
+        closeReminderConfigModal();
+        showToast(
+          state.reminder.enabled
+            ? `Reminders set to every ${formatMinutesShort(state.reminder.intervalMinutes)}`
+            : 'Reminders paused'
+        );
+      } catch (err) {
+        showToast(err.message || 'Failed to save reminder settings', true);
+      }
+    }
+
+    function showReminderBanner(payload) {
+      $('reminderBannerTitle').textContent = payload.title || 'Current Tasks Reminder';
+      $('reminderBannerSubtitle').textContent = payload.subtitle || '';
+      $('reminderBannerTasks').textContent = payload.body || '';
+      $('reminderBanner').classList.add('open');
+    }
+
+    async function sendTestReminder() {
+      // Save any unsaved form tweaks first so test reflects current choices
+      const reminder = readReminderForm();
+      try {
+        const saved = await api('api/config', {
+          method: 'PUT',
+          body: JSON.stringify({ reminder }),
+        });
+        if (saved.reminder) state.reminder = saved.reminder;
+        if (saved.reminderStatus) state.reminderStatus = saved.reminderStatus;
+        updateReminderButton();
+
+        const res = await api('api/reminders/test', { method: 'POST', body: JSON.stringify({}) });
+        if (res.sentAt) state.reminderStatus.lastSentAt = res.sentAt;
+        if (res.nextReminderAt !== undefined) state.reminderStatus.nextReminderAt = res.nextReminderAt;
+        updateReminderButton();
+        updateReminderModalPreview();
+
+        if (!res.sent) {
+          showToast('No tasks match the selected reminder columns', true);
+          return;
+        }
+        showReminderBanner(res);
+        showToast(
+          res.desktopNotified
+            ? `Test reminder sent (${res.taskCount} tasks)`
+            : `In-app reminder shown (${res.desktopError || 'desktop notification unavailable'})`,
+          !res.desktopNotified
+        );
+      } catch (err) {
+        showToast(err.message || 'Failed to send test reminder', true);
+      }
+    }
+
+    /* SSE live sync */
+    function connectSSE() {
+      const dot = $('liveDot');
+      const text = $('liveText');
+      const es = new EventSource('events');
+
+      es.addEventListener('connected', () => {
+        dot.classList.remove('reconnecting');
+        text.textContent = 'Live';
+      });
+
+      es.addEventListener('tasks-changed', () => {
+        fetchTasks();
+      });
+
+      es.addEventListener('digests-changed', () => {
+        if (state.view === 'updates') loadUpdates();
+        if (state.openDigestDate && $('digestOverlay').classList.contains('open')) {
+          openDigest(state.openDigestDate);
+        }
+      });
+
+      es.addEventListener('reminder', (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (data.ts) state.reminderStatus.lastSentAt = data.ts;
+          if (data.nextReminderAt !== undefined) state.reminderStatus.nextReminderAt = data.nextReminderAt;
+          updateReminderButton();
+          showReminderBanner(data);
+          if (
+            document.hidden &&
+            typeof window.Notification === 'function' &&
+            Notification.permission === 'granted'
+          ) {
+            const n = new Notification(data.title || 'Task Registry Reminder', {
+              body: [data.subtitle, data.body].filter(Boolean).join('\n'),
+              tag: 'task-registry-reminder',
+            });
+            n.onclick = () => {
+              window.focus();
+              n.close();
+            };
+          }
+        } catch {
+          // ignore malformed event
+        }
+      });
+
+      es.onerror = () => {
+        dot.classList.add('reconnecting');
+        text.textContent = 'Reconnecting...';
+      };
+    }
+
+    /* Event wiring */
+    function bindEvents() {
+      let drawerBackdropPointerDown = false;
+
+      $('boardViewBtn').addEventListener('click', () => setView('board'));
+      $('updatesViewBtn').addEventListener('click', () => setView('updates'));
+      $('chatBtn').addEventListener('click', () => toggleChat());
+      $('chatCloseBtn').addEventListener('click', () => toggleChat(false));
+      $('chatNewBtn').addEventListener('click', () => startNewChat());
+      $('chatStopBtn').addEventListener('click', () => stopChat());
+      $('chatForm').addEventListener('submit', (event) => sendChatMessage(event));
+      $('chatTitle').addEventListener('change', () => saveChatTitle());
+      $('chatTitle').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.target.blur();
+        }
+      });
+      $('chatInput').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          $('chatForm').requestSubmit();
+        }
+      });
+      $('prevMonthBtn').addEventListener('click', () => shiftUpdatesMonth(-1));
+      $('nextMonthBtn').addEventListener('click', () => shiftUpdatesMonth(1));
+      $('closeDigestBtn').addEventListener('click', closeDigest);
+      $('digestOverlay').addEventListener('click', (e) => {
+        if (e.target === $('digestOverlay')) closeDigest();
+      });
+
+      $('reminderConfigBtn').addEventListener('click', openReminderConfigModal);
+      $('dismissReminderBannerBtn').addEventListener('click', () => {
+        $('reminderBanner').classList.remove('open');
+      });
+      $('appsConfigBtn').addEventListener('click', openAppsConfigModal);
+      $('themeBtn').addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme') || 'dark';
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      $('refreshBtn').addEventListener('click', () => fetchTasks());
+      $('newTaskBtn').addEventListener('click', () => openCreateModal('todo'));
+
+      $('searchInput').addEventListener('input', (e) => {
+        state.filters.search = e.target.value;
+        renderFilters();
+        renderBoard();
+      });
+
+      $('workspaceFilter').addEventListener('change', (e) => {
+        state.filters.workspace = e.target.value;
+        renderFilters();
+        renderBoard();
+      });
+
+      $('appFilter').addEventListener('change', (e) => {
+        state.filters.app = e.target.value;
+        renderFilters();
+        renderBoard();
+      });
+
+      $('bnplFilterToggle').addEventListener('click', () => {
+        state.filters.bnplOnly = !state.filters.bnplOnly;
+        renderFilters();
+        renderBoard();
+      });
+
+      $('attentionToggle').addEventListener('click', () => {
+        state.filters.attentionOnly = !state.filters.attentionOnly;
+        renderFilters();
+        renderBoard();
+      });
+
+      $('clearFiltersBtn').addEventListener('click', () => {
+        state.filters = {
+          search: '',
+          workspace: '',
+          app: '',
+          tag: '',
+          bnplOnly: false,
+          attentionOnly: false,
+        };
+        $('searchInput').value = '';
+        renderFilters();
+        renderBoard();
+      });
+
+      // Drawer events
+      $('closeDrawerBtn').addEventListener('click', closeDrawer);
+      $('cancelDrawerBtn').addEventListener('click', closeDrawer);
+      $('saveDrawerBtn').addEventListener('click', saveDrawer);
+      $('drawerOverlay').addEventListener('pointerdown', (e) => {
+        drawerBackdropPointerDown = e.target === $('drawerOverlay');
+      });
+      $('drawerOverlay').addEventListener('click', (e) => {
+        const isBackdropClick = e.target === $('drawerOverlay');
+        if (isBackdropClick && drawerBackdropPointerDown) {
+          closeDrawer();
+        }
+        drawerBackdropPointerDown = false;
+      });
+      $('drawerOverlay').addEventListener('pointercancel', () => {
+        drawerBackdropPointerDown = false;
+      });
+      $('editForm').addEventListener('input', () => {
+        state.drawerDirty = true;
+      });
+      $('editForm').addEventListener('change', () => {
+        state.drawerDirty = true;
+      });
+      $('editBnplBtn').addEventListener('click', () => {
+        state.drawerBnpl = !state.drawerBnpl;
+        state.drawerDirty = true;
+        renderDrawerScope();
+      });
+      $('editAppsBtn').addEventListener('click', () => {
+        state.drawerAppsEnabled = !state.drawerAppsEnabled;
+        state.drawerDirty = true;
+        renderDrawerScope();
+      });
+      $('reloadDrawerBtn').addEventListener('click', () => {
+        const task = state.tasks.find((t) => t.slug === state.activeSlug);
+        if (task) {
+          state.drawerDirty = false;
+          $('externalChangeBanner').style.display = 'none';
+          populateDrawer(task);
+        }
+      });
+      $('addSubItemBtn').addEventListener('click', addSubItemToDrawer);
+      $('newSubItemInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addSubItemToDrawer();
+        }
+      });
+      $('addFileBtn').addEventListener('click', addFileToDrawer);
+      $('newFileInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addFileToDrawer();
+        }
+      });
+      $('trashBtn').addEventListener('click', () => {
+        $('trashBtn').style.display = 'none';
+        $('trashConfirmGroup').style.display = 'inline-flex';
+      });
+      $('cancelTrashBtn').addEventListener('click', resetTrashConfirm);
+      $('confirmTrashBtn').addEventListener('click', trashActiveTask);
+
+      // Create modal events
+      $('createBnplBtn').addEventListener('click', () => {
+        state.createBnpl = !state.createBnpl;
+        renderCreateScope();
+      });
+      $('createAppsBtn').addEventListener('click', () => {
+        state.createAppsEnabled = !state.createAppsEnabled;
+        renderCreateScope();
+      });
+      $('closeCreateBtn').addEventListener('click', closeCreateModal);
+      $('cancelCreateBtn').addEventListener('click', closeCreateModal);
+      $('submitCreateBtn').addEventListener('click', submitCreate);
+      $('createOverlay').addEventListener('click', (e) => {
+        if (e.target === $('createOverlay')) closeCreateModal();
+      });
+
+      // Apps config modal events
+      $('closeAppsConfigBtn').addEventListener('click', closeAppsConfigModal);
+      $('cancelAppsConfigBtn').addEventListener('click', closeAppsConfigModal);
+      $('saveAppsConfigBtn').addEventListener('click', saveAppsConfig);
+      $('addAppNameBtn').addEventListener('click', addAppToConfigList);
+      $('newAppNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addAppToConfigList();
+        }
+      });
+      $('appsConfigOverlay').addEventListener('click', (e) => {
+        if (e.target === $('appsConfigOverlay')) closeAppsConfigModal();
+      });
+
+      // Reminder config modal events
+      $('closeReminderConfigBtn').addEventListener('click', closeReminderConfigModal);
+      $('cancelReminderConfigBtn').addEventListener('click', closeReminderConfigModal);
+      $('saveReminderConfigBtn').addEventListener('click', saveReminderConfig);
+      $('testReminderBtn').addEventListener('click', sendTestReminder);
+      $('reminderConfigOverlay').addEventListener('click', (e) => {
+        if (e.target === $('reminderConfigOverlay')) closeReminderConfigModal();
+      });
+      $('reminderConfigForm').addEventListener('input', updateReminderModalPreview);
+      $('reminderConfigForm').addEventListener('change', updateReminderModalPreview);
+      document.querySelectorAll('#remPresets .preset-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          $('remIntervalMinutes').value = chip.dataset.mins;
+          updateReminderModalPreview();
+        });
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+
+        if (e.key === 'Escape') {
+          if ($('digestOverlay').classList.contains('open')) closeDigest();
+          if ($('reminderConfigOverlay').classList.contains('open')) closeReminderConfigModal();
+          if ($('appsConfigOverlay').classList.contains('open')) closeAppsConfigModal();
+          if ($('drawerOverlay').classList.contains('open')) closeDrawer();
+          if ($('createOverlay').classList.contains('open')) closeCreateModal();
+          return;
+        }
+
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          if ($('drawerOverlay').classList.contains('open')) {
+            e.preventDefault();
+            saveDrawer();
+          } else if ($('createOverlay').classList.contains('open')) {
+            e.preventDefault();
+            submitCreate();
+          } else if ($('appsConfigOverlay').classList.contains('open')) {
+            e.preventDefault();
+            saveAppsConfig();
+          } else if ($('reminderConfigOverlay').classList.contains('open')) {
+            e.preventDefault();
+            saveReminderConfig();
+          }
+          return;
+        }
+
+        if (isTyping) return;
+
+        if (e.key === 'n' || e.key === 'N') {
+          if (state.view === 'updates') return;
+          e.preventDefault();
+          openCreateModal('todo');
+        } else if (e.key === '/') {
+          e.preventDefault();
+          $('searchInput').focus();
+        }
+      });
+    }
+
+    initTheme();
+    loadChatSession();
+    bindEvents();
+    renderChat();
+    Promise.all([restoreChatSlot('board'), restoreChatSlot('updates')]).then(() => renderChat());
+    fetchTasks();
+    connectSSE();
+  </script>
+</body>
+</html>

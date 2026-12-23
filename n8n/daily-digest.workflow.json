@@ -1,0 +1,59 @@
+{
+  "name": "Daily task digest",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daily-task-digest",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "8f4c1a2e-6b7d-4e91-9c3a-1d2e3f4a5b6c",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "daily-task-digest",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "daily-digest-token",
+          "name": "Daily digest token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:4173/api/digests/run",
+        "options": {}
+      },
+      "id": "7a6b5c4d-3e2f-1a0b-9c8d-7e6f5a4b3c2d",
+      "name": "Run digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [280, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

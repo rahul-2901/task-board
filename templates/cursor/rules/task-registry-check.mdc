@@ -1,0 +1,18 @@
+---
+description: Check the task registry once at the start of every chat
+alwaysApply: true
+---
+
+# Task registry check
+
+On the first turn of every chat, check the task registry once before other work.
+
+1. Read `{{CURSOR_DIR}}/skills/task-registry/SKILL.md` and follow its log workflow.
+2. Scan `{{TASKS_DIR}}/*.md` for tasks that match the current workspace. The board at `{{BOARD_URL}}` shows the same notes.
+3. Ask on that same first turn. Use `AskQuestion` when it is available.
+   - If one or more tasks match, ask whether to add a sub-item, update that task, or create a new task.
+   - If none match, say so and ask whether to create a new task, skip logging, or add this chat to an existing task the user names.
+4. Wait for the answer before writing any `{{TASKS_DIR}}/*.md` file.
+5. Do this check once per chat. Later turns in the same chat do not repeat it unless the user asks to log, update, or look up a task.
+
+Skip the check only when the first message is just a question about Cursor itself, or the user already said not to log this chat.

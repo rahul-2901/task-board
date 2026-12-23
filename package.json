@@ -1,0 +1,17 @@
+{
+  "name": "task-registry-board",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test server.test.mjs tasks-fs.test.mjs",
+    "setup": "bash scripts/setup.sh"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.6.0",
+    "zod": "^3.25.0"
+  }
+}

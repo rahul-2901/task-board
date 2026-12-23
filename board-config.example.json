@@ -1,0 +1,39 @@
+{
+  "apps": [
+    "MB",
+    "TB",
+    "Gritzo",
+    "HK",
+    "HKVital"
+  ],
+  "reminder": {
+    "enabled": true,
+    "intervalMinutes": 120,
+    "statuses": [
+      "in-progress",
+      "needs-attention"
+    ],
+    "onlyAttention": false,
+    "activeHoursEnabled": true,
+    "activeStartHour": 11,
+    "activeEndHour": 21,
+    "sound": true
+  },
+  "columnOrder": {
+    "todo": [],
+    "in-progress": [],
+    "needs-attention": [],
+    "done": []
+  },
+  "dailyDigest": {
+    "hour": 10,
+    "minute": 0,
+    "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  }
+}

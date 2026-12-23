@@ -1,0 +1,7 @@
+node_modules/
+board-config.json
+reminder-hud
+graphify-out/
+.cursor/
+.DS_Store
+*.log
